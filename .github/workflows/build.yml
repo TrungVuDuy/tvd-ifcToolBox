@@ -106,3 +106,16 @@ jobs:
         with:
           name: IfcToolbox-app-win-x64
           path: publish/IfcToolbox-app-win-x64/*
+
+      # The same app as a setup program, for trying the installer before a release.
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $version = (Select-Xml -Path Directory.Build.props -XPath "//Version").Node.InnerText
+          ./installer/build-installer.ps1 -Version "$version+${{ github.run_number }}"
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: IfcToolbox-setup-win-x64
+          path: publish/IfcToolbox-setup-win-x64.exe

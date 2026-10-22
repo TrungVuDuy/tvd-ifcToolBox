@@ -98,24 +98,71 @@ jobs:
         shell: pwsh
         run: echo "::notice title=Not code signed::No SIGNPATH_API_TOKEN secret, so the executables are released unsigned."
 
+      # Built from the (signed) app folder, so the installed files carry the signatures too.
+      - name: Build the installer
+        shell: pwsh
+        run: ./installer/build-installer.ps1 -Version ("${{ github.ref_name }}".TrimStart('v'))
+
+      # The setup program itself is signed in a second request, with its own artifact
+      # configuration (.signpath/installer-configuration.xml).
+      - name: Upload the installer for signing
+        id: unsigned-installer
+        if: env.SIGNPATH_API_TOKEN != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-installer
+          path: publish/IfcToolbox-setup-win-x64.exe
+          overwrite: true
+
+      - name: Sign the installer with SignPath
+        if: env.SIGNPATH_API_TOKEN != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'tvd-ifcToolBox' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_INSTALLER_CONFIGURATION_SLUG || 'installer' }}
+          github-artifact-id: ${{ steps.unsigned-installer.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed-installer
+
+      - name: Use the signed installer
+        if: env.SIGNPATH_API_TOKEN != ''
+        shell: pwsh
+        run: |
+          Move-Item signed-installer/IfcToolbox-setup-win-x64.exe publish/IfcToolbox-setup-win-x64.exe -Force
+          $signature = Get-AuthenticodeSignature publish/IfcToolbox-setup-win-x64.exe
+          if ($signature.Status -ne 'Valid') { throw "The installer is not signed: $($signature.StatusMessage)" }
+
       - name: Zip
         shell: pwsh
         run: |
           Compress-Archive -Path publish/IfcToolbox-app-win-x64/* -DestinationPath IfcToolbox-app-win-x64.zip
           Compress-Archive -Path publish/ifctoolbox-win-x64/* -DestinationPath ifctoolbox-cli-win-x64.zip
+          Copy-Item publish/IfcToolbox-setup-win-x64.exe IfcToolbox-setup-win-x64.exe
 
       # Re-running the workflow for the same tag replaces the files instead of failing.
+      # The notes come from release-notes/<tag>.md when there is one, followed by the
+      # pull requests and commits GitHub lists; a tag without "-" is a full release.
       - name: Create the GitHub release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
+          $files = 'IfcToolbox-setup-win-x64.exe', 'IfcToolbox-app-win-x64.zip', 'ifctoolbox-cli-win-x64.zip'
+          $notes = "release-notes/$env:TAG.md"
+          $title = "IFC Toolbox $($env:TAG.TrimStart('v'))"
           gh release view $env:TAG 2>$null | Out-Null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $env:TAG IfcToolbox-app-win-x64.zip ifctoolbox-cli-win-x64.zip --clobber
+            gh release upload $env:TAG @files --clobber
+            if ($LASTEXITCODE -eq 0 -and (Test-Path $notes)) { gh release edit $env:TAG --title $title --notes-file $notes }
           } else {
-            gh release create $env:TAG IfcToolbox-app-win-x64.zip ifctoolbox-cli-win-x64.zip --title $env:TAG --generate-notes --prerelease
+            $kind = if ($env:TAG.Contains('-')) { '--prerelease' } else { '--latest' }
+            $notesArgs = if (Test-Path $notes) { @('--notes-file', $notes, '--generate-notes') } else { @('--generate-notes') }
+            gh release create $env:TAG @files --title $title @notesArgs $kind
           }
           if ($LASTEXITCODE -ne 0) { throw "The GitHub release could not be created or updated." }
 

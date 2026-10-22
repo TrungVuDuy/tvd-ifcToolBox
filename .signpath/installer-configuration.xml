@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The SignPath artifact configuration for the setup program, the second signing request of the
+  release workflow (.github/workflows/release.yml). Create it in SignPath with the slug
+  "installer", next to the default configuration in artifact-configuration.xml.
+
+  The workflow uploads the single file publish/IfcToolbox-setup-win-x64.exe, which GitHub wraps
+  in a zip. The files inside the setup were signed by the first request, before it was built.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="IfcToolbox-setup-win-x64.exe">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>
