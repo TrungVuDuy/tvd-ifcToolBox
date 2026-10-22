@@ -380,7 +380,7 @@
     <value>Cảnh báo</value>
   </data>
   <data name="Converter_BundledVersion" xml:space="preserve">
-    <value>Đang dùng IfcConvert {0} đi kèm. Các định dạng mà nó không xuất được sẽ bị làm mờ; có thể chọn IfcConvert mới hơn trong Cài đặt.</value>
+    <value>Đang dùng IfcConvert {0} đi kèm. Có thể chọn IfcConvert khác trong Cài đặt; khi đó các định dạng mà nó không xuất được sẽ bị làm mờ.</value>
   </data>
   <data name="Converter_CannotRead43" xml:space="preserve">
     <value>IfcConvert {0} không đọc được IFC 4.3 ({1}). Hãy chọn IfcConvert 0.8 trở lên trong Cài đặt, hoặc bỏ các tệp này.</value>
@@ -1103,7 +1103,10 @@
     <value>Trợ giúp</value>
   </data>
   <data name="Settings_HelpDocs.Content" xml:space="preserve">
-    <value>Tài liệu hướng dẫn (tiếng Anh)</value>
+    <value>Hướng dẫn sử dụng</value>
+  </data>
+  <data name="Settings_HelpUrl" xml:space="preserve">
+    <value>https://github.com/TrungVuDuy/tvd-ifcToolBox/blob/main/docs/huong-dan.md</value>
   </data>
   <data name="Settings_IfcConvert.Header" xml:space="preserve">
     <value>IfcConvert</value>
@@ -1118,7 +1121,7 @@
     <value>Tệp này không phải IfcConvert dùng được</value>
   </data>
   <data name="Settings_IfcConvertIntro.Text" xml:space="preserve">
-    <value>Công cụ Chuyển đổi IFC chạy IfcConvert của IfcOpenShell. Phiên bản 0.6 đi kèm không đọc được mô hình IFC 4.3 và không xuất được xeokit JSON, Turtle hay HDF5; hãy chọn IfcConvert mới hơn (0.8 trở lên) để dùng các tính năng này.</value>
+    <value>Công cụ Chuyển đổi IFC chạy IfcConvert của IfcOpenShell. IFC Toolbox đi kèm một phiên bản đọc được IFC2X3, IFC4 và IFC 4.3; có thể chọn IfcConvert khác ở đây nếu muốn dùng phiên bản khác.</value>
   </data>
   <data name="Settings_IfcConvertNoVersion" xml:space="preserve">
     <value>{0} không trả về phiên bản IfcConvert.</value>

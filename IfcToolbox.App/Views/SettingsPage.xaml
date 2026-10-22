@@ -47,7 +47,7 @@
 
             <controls:Section x:Uid="Settings_Help">
                 <StackPanel HorizontalAlignment="Left">
-                    <HyperlinkButton x:Uid="Settings_HelpDocs" NavigateUri="https://youshengcode.github.io/IfcToolbox.Doc/#/" />
+                    <HyperlinkButton x:Name="HelpLink" x:Uid="Settings_HelpDocs" />
                     <HyperlinkButton x:Name="SettingsFolderLink" x:Uid="Settings_OpenFolder" Click="OnOpenSettingsFolder" />
                 </StackPanel>
             </controls:Section>

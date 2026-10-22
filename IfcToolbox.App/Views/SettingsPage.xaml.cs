@@ -35,6 +35,9 @@ namespace IfcToolbox.App.Views
             LanguageChoice.SelectedIndex = _languageAtStart;
             _loading = false;
 
+            // The user guide in the interface language, kept in the repository beside the code.
+            HelpLink.NavigateUri = new System.Uri(Loc.Get("Settings_HelpUrl"));
+
             ShowCacheSize();
             _ = ShowIfcConvertAsync();
         }

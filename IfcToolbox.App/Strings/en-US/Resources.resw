@@ -380,7 +380,7 @@
     <value>Warning</value>
   </data>
   <data name="Converter_BundledVersion" xml:space="preserve">
-    <value>Using the bundled IfcConvert {0}. Formats it cannot write are greyed out; a newer IfcConvert can be set in Settings.</value>
+    <value>Using the bundled IfcConvert {0}. Another IfcConvert can be chosen in Settings; formats it cannot write are then greyed out.</value>
   </data>
   <data name="Converter_CannotRead43" xml:space="preserve">
     <value>IfcConvert {0} cannot read IFC 4.3 ({1}). Choose IfcConvert 0.8 or newer in Settings, or remove these files.</value>
@@ -1103,7 +1103,10 @@
     <value>Help</value>
   </data>
   <data name="Settings_HelpDocs.Content" xml:space="preserve">
-    <value>Help documents</value>
+    <value>User guide</value>
+  </data>
+  <data name="Settings_HelpUrl" xml:space="preserve">
+    <value>https://github.com/TrungVuDuy/tvd-ifcToolBox/blob/main/docs/user-guide.md</value>
   </data>
   <data name="Settings_IfcConvert.Header" xml:space="preserve">
     <value>IfcConvert</value>
@@ -1118,7 +1121,7 @@
     <value>That file is not a usable IfcConvert</value>
   </data>
   <data name="Settings_IfcConvertIntro.Text" xml:space="preserve">
-    <value>The IFC Converter runs IfcOpenShell&apos;s IfcConvert. The bundled version 0.6 cannot read IFC 4.3 models or write xeokit JSON, Turtle and HDF5; pick a newer IfcConvert (0.8 or later) to get them.</value>
+    <value>The IFC Converter runs IfcOpenShell&apos;s IfcConvert. IFC Toolbox comes with a version that reads IFC2X3, IFC4 and IFC 4.3; pick another IfcConvert here to use a different version.</value>
   </data>
   <data name="Settings_IfcConvertNoVersion" xml:space="preserve">
     <value>{0} did not report an IfcConvert version.</value>
