@@ -405,11 +405,15 @@ namespace IfcToolbox.Tests
         }
 
         [Fact]
-        public void ConvertOfIfc4x3WithTheBundledConverterIsAnError()
+        public void ConvertsIfc4x3WithTheBundledConverter()
         {
-            var (exit, _, err) = Run("convert", LocalFiles.Ifc4x3_Road, "--format", "glb");
-            Assert.Equal(ExitCodes.Error, exit);
-            Assert.Contains("IFCTOOLBOX_IFCCONVERT", err);
+            var source = Copy(LocalFiles.Ifc4x3_Road, "convert43");
+            var target = Path.ChangeExtension(source, ".glb");
+            var (exit, output, err) = Run("convert", source, "--format", "glb");
+
+            Assert.True(exit == ExitCodes.Success, err);
+            Assert.Contains(target, output);
+            Assert.True(new FileInfo(target).Length > 0);
         }
 
         [Fact]

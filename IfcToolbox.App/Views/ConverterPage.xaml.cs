@@ -214,7 +214,7 @@ namespace IfcToolbox.App.Views
                 : files == 1 ? Loc.Format("Converter_ReadyOne", Format) : Loc.Format("Converter_ReadyMany", Format, files);
         }
 
-        /// <summary>The bundled IfcConvert 0.6 predates IFC 4.3 and cannot read those models.</summary>
+        /// <summary>An IfcConvert before 0.7, chosen in Settings, predates IFC 4.3 and cannot read those models.</summary>
         private void UpdateSchemaWarning()
         {
             if (_version == null)

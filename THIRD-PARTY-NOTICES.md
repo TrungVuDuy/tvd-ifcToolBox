@@ -14,15 +14,25 @@ is at https://github.com/youshengCode/IfcToolbox.
 The desktop app (`IfcToolbox.exe`) and the command line tool (`ifctoolbox.exe`) include the
 components below. The licence texts are in the `licenses` folder next to this file.
 
-### IfcOpenShell IfcConvert 0.6.0b0 (`IfcConvert_x64.exe`)
+### IfcOpenShell IfcConvert 0.8.5 (`IfcConvert_x64.exe`)
 
 - Licence: GNU Lesser General Public License version 3 (`licenses/LGPL-3.0.txt`), which builds
   on the GNU General Public License version 3 (`LICENSE.txt`).
 - Copyright (c) IfcOpenShell contributors.
-- Source code: https://github.com/IfcOpenShell/IfcOpenShell (release v0.6.0).
-- IfcConvert runs as a separate program and is not modified. You can use your own build or a
-  newer version instead: in the desktop app under Settings > IfcConvert, or for the command line
-  tool with the `IFCTOOLBOX_IFCCONVERT` environment variable.
+- Source code: https://github.com/IfcOpenShell/IfcOpenShell/tree/ifcconvert-0.8.5, the release
+  this executable comes from (`ifcconvert-0.8.5-win64.zip`), redistributed unmodified.
+- IfcConvert runs as a separate program. You can use your own build or another version
+  instead: in the desktop app under Settings > IfcConvert, or for the command line tool with the
+  `IFCTOOLBOX_IFCCONVERT` environment variable.
+- IfcConvert is built with these libraries, each under its own licence; their sources and
+  notices are linked from the IfcOpenShell repository:
+  - Open CASCADE Technology 7.8.1, LGPL-2.1 with the Open CASCADE exception, https://dev.opencascade.org
+  - CGAL, GPL-3.0 or LGPL-3.0 depending on the package, https://www.cgal.org
+  - GMP and MPFR, LGPL-3.0, https://gmplib.org and https://www.mpfr.org
+  - Boost, Boost Software License 1.0, https://www.boost.org
+  - Eigen, MPL-2.0, https://eigen.tuxfamily.org
+  - HDF5, BSD-style HDF5 licence, https://www.hdfgroup.org
+  - JSON for Modern C++ (nlohmann/json), MIT, https://github.com/nlohmann/json
 
 ### xbim Toolkit, Xbim.Essentials 6.1.605
 

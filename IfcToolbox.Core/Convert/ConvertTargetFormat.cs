@@ -29,9 +29,9 @@ namespace IfcToolbox.Core.Convert
 
     /// <summary>
     /// Which IfcConvert release a format needs.
-    /// The executable bundled with IfcToolbox is 0.6, which already writes GLB and IFC;
-    /// the remaining formats were added in 0.8 and need a newer binary
-    /// (see <see cref="IfcConvert.ExecutablePath"/> for how to supply one).
+    /// IfcToolbox bundles 0.8.5, which writes them all. The 0.6 build bundled before
+    /// already wrote GLB and IFC; the remaining formats were added in 0.8. This matters for an
+    /// older IfcConvert supplied through <see cref="IfcConvert.ExecutablePathVariable"/>.
     /// </summary>
     public static class ConvertFormatInfo
     {

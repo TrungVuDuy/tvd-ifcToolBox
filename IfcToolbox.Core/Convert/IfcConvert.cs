@@ -14,8 +14,7 @@ namespace IfcToolbox.Core.Convert
 
         /// <summary>
         /// Environment variable pointing at an IfcConvert executable to use instead of the
-        /// bundled one. This is how to move to IfcConvert 0.8, which adds glTF in ECEF
-        /// coordinates as well as the JSON, TTL and H5 serializers.
+        /// bundled one (IfcOpenShell 0.8.5, from the IfcToolbox.IfcConvert package).
         /// </summary>
         public const string ExecutablePathVariable = "IFCTOOLBOX_IFCCONVERT";
 
@@ -54,7 +53,7 @@ namespace IfcToolbox.Core.Convert
             if (!CanRead(version, fileSchema))
                 throw new NotSupportedException(
                     $"IfcConvert {version} cannot read {fileSchema} models. IFC 4.3 support arrived after the " +
-                    $"0.6 release bundled with IfcToolbox; point {ExecutablePathVariable} at IfcConvert 0.8 or newer.");
+                    $"0.6 release; use the IfcConvert bundled with IfcToolbox or point {ExecutablePathVariable} at IfcConvert 0.8 or newer.");
 
             var optionPrompt = ConvertOptionService.GeneratePrompt(optionsWrap, format, version, logFilePath, true);
 
@@ -92,7 +91,7 @@ namespace IfcToolbox.Core.Convert
         /// <item>the <see cref="ExecutablePathVariable"/> environment variable;</item>
         /// <item><paramref name="workingDirectory"/>, which is how a caller points at its own build;</item>
         /// <item>a copy next to the application;</item>
-        /// <item>the executable embedded in this assembly, written out on first use.</item>
+        /// <item>an executable embedded in the calling assembly, written out on first use.</item>
         /// </list>
         /// </summary>
         public static string ResolveExecutable(string workingDirectory = null)
@@ -119,9 +118,9 @@ namespace IfcToolbox.Core.Convert
         }
 
         /// <summary>
-        /// IfcConvert ships as an embedded resource, so it has to be written next to the
-        /// application before it can be started. Previously only the GUI app did this, which
-        /// left the converter unusable for any other consumer of the library.
+        /// For a build that embeds IfcConvert as a resource, as the original app did: writes it next
+        /// to the application so it can be started. Returns null when nothing is embedded, which is
+        /// the normal case now that IfcToolbox.IfcConvert puts the executable there at build time.
         /// </summary>
         public static string EnsureExecutable()
         {

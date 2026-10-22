@@ -4,29 +4,15 @@
     <IsPackable>true</IsPackable>
     <PackageId>IfcToolbox.Core</PackageId>
     <Description>IFC building blocks for IfcToolbox: IDS 1.0 validation, bSDD client, IFC 4.3 facilities and georeferencing, point optimisation, sub-model extraction, anonymisation and IfcConvert integration. IFC2X3, IFC4 and IFC 4.3, on xbim 6.</Description>
-
-    <!--
-      Whether IfcConvert is embedded in this assembly (the original design) or shipped beside
-      the application through IfcToolbox.IfcConvert. Beside is the default: embedding both the
-      x64 and x86 builds made this assembly 72 MB, and the executable was then written out next
-      to the application on first use anyway. To embed, as the original UWP app did:
-        dotnet build -p:IfcToolboxEmbedIfcConvert=true
-    -->
-    <IfcToolboxEmbedIfcConvert Condition="'$(IfcToolboxEmbedIfcConvert)' == ''">false</IfcToolboxEmbedIfcConvert>
   </PropertyGroup>
 
   <ItemGroup>
-    <None Remove="Convert\Resources\IfcConvert_x32.exe" />
-    <None Remove="Convert\Resources\IfcConvert_x64.exe" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(IfcToolboxEmbedIfcConvert)' == 'true'">
-    <EmbeddedResource Include="Convert\Resources\IfcConvert_x32.exe" />
-    <EmbeddedResource Include="Convert\Resources\IfcConvert_x64.exe" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(IfcToolboxEmbedIfcConvert)' != 'true'">
-    <!-- PrivateAssets none: the executable has to reach whoever uses this package, not stop here. -->
+    <!--
+      IfcConvert ships beside the application through IfcToolbox.IfcConvert. The original app
+      embedded it in this assembly instead, which made it 72 MB and wrote the executable out on
+      first use anyway.
+      PrivateAssets none: the executable has to reach whoever uses this package, not stop here.
+    -->
     <ProjectReference Include="..\IfcToolbox.IfcConvert\IfcToolbox.IfcConvert.csproj" PrivateAssets="none" />
   </ItemGroup>
 

@@ -2,17 +2,30 @@
 
   <!--
     Carries IfcOpenShell's IfcConvert executable, separately from the code that uses it, so
-    that the converter can be upgraded on its own (e.g. to 0.8 for IFC 4.3) and so that
-    IfcToolbox.Core stays small for anyone who only needs IDS, bSDD or the editors.
+    that the converter can be upgraded on its own and so that IfcToolbox.Core stays small for
+    anyone who only needs IDS, bSDD or the editors.
+
+    The executable is not kept in the repository: the first build downloads IfcOpenShell's own
+    release, checks it against the SHA-256 below and keeps it under obj\. To move to another
+    IfcConvert, change the version and the hash (Get-FileHash on the downloaded zip).
 
     Consumers get the executable copied next to their application at build time, which is
     one of the places IfcConvert.ResolveExecutable looks.
   -->
   <PropertyGroup>
+    <IfcConvertVersion>0.8.5</IfcConvertVersion>
+    <IfcConvertZipName>ifcconvert-$(IfcConvertVersion)-win64.zip</IfcConvertZipName>
+    <IfcConvertZipUrl>https://github.com/IfcOpenShell/IfcOpenShell/releases/download/ifcconvert-$(IfcConvertVersion)/$(IfcConvertZipName)</IfcConvertZipUrl>
+    <IfcConvertZipSha256>36E9A527F57C0894138CF7DF29D299C378D90BCBF468ABF93A59E32C9D89CD48</IfcConvertZipSha256>
+    <IfcConvertFolder>$(MSBuildThisFileDirectory)obj\ifcconvert-$(IfcConvertVersion)\</IfcConvertFolder>
+    <IfcConvertExecutable>$(IfcConvertFolder)IfcConvert_x64.exe</IfcConvertExecutable>
+  </PropertyGroup>
+
+  <PropertyGroup>
     <IsPackable>true</IsPackable>
     <PackageId>IfcToolbox.IfcConvert</PackageId>
-    <Version>0.6.0-ifctoolbox.1</Version>
-    <Description>IfcOpenShell IfcConvert 0.6.0b0 for Windows x64, as used by IfcToolbox for format conversion. Copied next to the consuming application at build time. Point IFCTOOLBOX_IFCCONVERT at a newer IfcConvert for IFC 4.3.</Description>
+    <Version>$(IfcConvertVersion)-ifctoolbox.1</Version>
+    <Description>IfcOpenShell IfcConvert $(IfcConvertVersion) for Windows x64, as used by IfcToolbox for format conversion, IFC 4.3 included. Copied next to the consuming application at build time. Point IFCTOOLBOX_IFCCONVERT at another IfcConvert to use that instead.</Description>
     <PackageTags>IFC;IfcOpenShell;IfcConvert;glTF</PackageTags>
 
     <!-- A carrier package: no assembly of its own to ship. -->
@@ -27,10 +40,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Project references (the CLI, local builds): copied to the output of whoever references this. -->
+    <!-- Project references (the CLI, the app, local builds): copied to the output of whoever references this. -->
     <!-- Published too, and kept out of single-file bundles: it is started as a separate process,
          so it has to exist as a real file beside the application. -->
-    <None Include="..\IfcToolbox.Core\Convert\Resources\IfcConvert_x64.exe"
+    <None Include="$(IfcConvertExecutable)"
           Link="IfcConvert_x64.exe"
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest"
@@ -41,5 +54,20 @@
     <!-- Package references: the targets file copies it to the consumer's output. -->
     <None Include="build\IfcToolbox.IfcConvert.targets" Pack="true" PackagePath="build\;buildTransitive\" />
   </ItemGroup>
+
+  <!-- Runs before anything copies or packs the executable, and only while it is missing. -->
+  <Target Name="FetchIfcConvert"
+          BeforeTargets="BeforeBuild;GetCopyToOutputDirectoryItems;GetCopyToPublishDirectoryItems;_GetPackageFiles"
+          Condition="!Exists('$(IfcConvertExecutable)')">
+    <Message Importance="high" Text="Downloading IfcConvert $(IfcConvertVersion) from $(IfcConvertZipUrl)" />
+    <DownloadFile SourceUrl="$(IfcConvertZipUrl)" DestinationFolder="$(IfcConvertFolder)" Retries="3" RetryDelayMilliseconds="2000" />
+    <VerifyFileHash File="$(IfcConvertFolder)$(IfcConvertZipName)" Hash="$(IfcConvertZipSha256)" Algorithm="SHA256" />
+    <Unzip SourceFiles="$(IfcConvertFolder)$(IfcConvertZipName)" DestinationFolder="$(IfcConvertFolder)unzipped" />
+    <Copy SourceFiles="$(IfcConvertFolder)unzipped\IfcConvert.exe" DestinationFiles="$(IfcConvertExecutable)" />
+    <!-- Dated now, so PreserveNewest replaces a copy of an older IfcConvert left in an output folder. -->
+    <Touch Files="$(IfcConvertExecutable)" />
+    <Delete Files="$(IfcConvertFolder)$(IfcConvertZipName)" />
+    <RemoveDir Directories="$(IfcConvertFolder)unzipped" />
+  </Target>
 
 </Project>

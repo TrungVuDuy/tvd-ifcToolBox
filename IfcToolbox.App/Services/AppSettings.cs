@@ -30,8 +30,8 @@ namespace IfcToolbox.App.Services
         public string Language { get; set; } = "en-US";
 
         /// <summary>
-        /// An IfcConvert executable to use instead of the bundled 0.6, which cannot read IFC 4.3
-        /// models or write xeokit JSON, Turtle or HDF5. Null for the bundled one.
+        /// An IfcConvert executable to use instead of the bundled one (0.8.5), e.g. a newer
+        /// release. Null for the bundled one.
         /// </summary>
         public string IfcConvertPath { get; set; }
 

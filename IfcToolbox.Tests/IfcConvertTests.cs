@@ -153,14 +153,13 @@ namespace IfcToolbox.Tests
         [Fact]
         public static void DetectsTheBundledExecutable()
         {
-            IfcConvert.EnsureExecutable();
             var version = IfcConvert.GetVersion();
 
             Assert.False(version.IsUnknown);
-            // The executable shipped in the repository is IfcOpenShell 0.6.
+            // IfcToolbox.IfcConvert brings IfcOpenShell 0.8.5.
             Assert.Equal(0, version.Major);
-            Assert.Equal(6, version.Minor);
-            Assert.False(version.IsAtLeast08);
+            Assert.Equal(8, version.Minor);
+            Assert.True(version.IsAtLeast08);
         }
 
         [Fact]
@@ -169,7 +168,7 @@ namespace IfcToolbox.Tests
             var v06 = new IfcConvertVersion(0, 6);
             var v08 = new IfcConvertVersion(0, 8);
 
-            // GLB and IFC already work with the bundled 0.6 build.
+            // GLB and IFC already worked with the 0.6 build that used to be bundled.
             Assert.True(ConvertFormatInfo.IsSupportedBy(ConvertTargetFormat.GLB, v06));
             Assert.True(ConvertFormatInfo.IsSupportedBy(ConvertTargetFormat.IFC, v06));
 
@@ -184,16 +183,14 @@ namespace IfcToolbox.Tests
         }
 
         [Fact]
-        public static void RequestingAnUnsupportedFormatFailsLoudly()
+        public static void TheBundledBuildWritesTheSerializersAddedIn08()
         {
-            // The bundled build is 0.6, so asking for a 0.8 only serializer has to say so
-            // rather than silently writing nothing.
-            var exception = Assert.Throws<System.NotSupportedException>(() =>
-                IfcConvert.Convert(LocalFiles.Ifc4_SampleHouse,
-                    Path.Combine(LocalFiles.TestOutputFolder, "unsupported.json"),
-                    new ConvertOptionsWrap(), ConvertTargetFormat.JSON).ToList());
+            // xeokit JSON arrived in 0.8; the 0.6 build that was bundled before refused it.
+            var target = Path.Combine(LocalFiles.TestOutputFolder, "house_xeokit.json");
+            var produced = IfcConvert.Convert(LocalFiles.Ifc4_SampleHouse, target, new ConvertOptionsWrap(), ConvertTargetFormat.JSON).ToList();
 
-            Assert.Contains(IfcConvert.ExecutablePathVariable, exception.Message);
+            Assert.Contains(target, produced);
+            Assert.True(new FileInfo(target).Length > 0);
         }
     }
 

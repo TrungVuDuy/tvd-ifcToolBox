@@ -379,17 +379,25 @@ namespace IfcToolbox.Tests
         #region Conversion
 
         [Fact]
-        public void BundledIfcConvertRefusesIfc4x3WithAnActionableMessage()
+        public void BundledIfcConvertConvertsIfc4x3()
         {
             Assert.Equal("IFC4X3_ADD2", IfcToolbox.Core.Convert.IfcConvert.ReadFileSchema(LocalFiles.Ifc4x3_Road));
 
             var target = Path.Combine(LocalFiles.TestOutputFolder, "road.glb");
-            var exception = Assert.Throws<System.NotSupportedException>(() =>
-                IfcToolbox.Core.Convert.IfcConvert.Convert(LocalFiles.Ifc4x3_Road, target,
-                    new IfcToolbox.Core.Convert.ConvertOptionsWrap(), IfcToolbox.Core.Convert.ConvertTargetFormat.GLB).ToList());
+            var produced = IfcToolbox.Core.Convert.IfcConvert.Convert(LocalFiles.Ifc4x3_Road, target,
+                new IfcToolbox.Core.Convert.ConvertOptionsWrap(), IfcToolbox.Core.Convert.ConvertTargetFormat.GLB).ToList();
 
-            Assert.Contains("IFC4X3", exception.Message);
-            Assert.Contains(IfcToolbox.Core.Convert.IfcConvert.ExecutablePathVariable, exception.Message);
+            Assert.Contains(target, produced);
+            Assert.True(new FileInfo(target).Length > 0);
+        }
+
+        [Fact]
+        public void IfcConvertBefore07IsKeptAwayFromIfc4x3()
+        {
+            // 0.6 answers IFC 4.3 with "No schema named IFC4X3_ADD2"; it is refused before it runs.
+            Assert.False(IfcToolbox.Core.Convert.IfcConvert.CanRead(new IfcToolbox.Core.Convert.IfcConvertVersion(0, 6), "IFC4X3_ADD2"));
+            Assert.True(IfcToolbox.Core.Convert.IfcConvert.CanRead(new IfcToolbox.Core.Convert.IfcConvertVersion(0, 6), "IFC4"));
+            Assert.True(IfcToolbox.Core.Convert.IfcConvert.CanRead(new IfcToolbox.Core.Convert.IfcConvertVersion(0, 8), "IFC4X3_ADD2"));
         }
 
         #endregion

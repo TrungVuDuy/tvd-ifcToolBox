@@ -41,9 +41,9 @@ var result = IdsProcessor.ProcessToCsv("model.ifc", "requirements.ids");
 
 ## Converting
 
-Conversion runs IfcConvert. The bundled build is IfcOpenShell 0.6, which writes GLB, OBJ, DAE, STEP,
-IGES, SVG, XML and IFC but cannot read IFC 4.3 models. Point the `IFCTOOLBOX_IFCCONVERT` environment
-variable at an IfcConvert 0.8 executable for IFC 4.3 and for the JSON, TTL and H5 formats.
+Conversion runs IfcConvert. The bundled build is IfcOpenShell IfcConvert 0.8.5, which reads IFC2X3, IFC4
+and IFC 4.3 and writes GLB, OBJ, DAE, STEP, IGES, SVG, XML, IFC, xeokit JSON, Turtle and HDF5. Point the
+`IFCTOOLBOX_IFCCONVERT` environment variable at another IfcConvert executable to use that instead.
 IfcConvert is Windows x64 only as shipped.
 
 ## Licence
