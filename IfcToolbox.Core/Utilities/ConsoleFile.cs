@@ -56,7 +56,9 @@ namespace IfcToolbox.Core.Utilities
 
         public static string RemoveInvalidCharsInFileName(string fileName)
         {
-            return string.Concat(fileName.Split(Path.GetInvalidFileNameChars()));
+            if (string.IsNullOrEmpty(fileName))
+                return string.Empty;
+            return string.Concat(fileName.Split(Path.GetInvalidFileNameChars())).Trim();
         }
 
         public static string CreateIndexedSuffix(string name, bool isMultipal, int index, string placeholder)

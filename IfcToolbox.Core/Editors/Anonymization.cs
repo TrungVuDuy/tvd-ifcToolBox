@@ -52,7 +52,7 @@ namespace IfcToolbox.Core.Editors
         }
         public static void AnonymeFileName(IModel model, bool clearHeaderFileName = true)
         {
-            if (clearHeaderFileName)
+            if (clearHeaderFileName && model?.Header?.FileName != null)
             {
                 model.Header.FileName.AuthorizationMailingAddress = null;
                 model.Header.FileName.AuthorizationName = null;
@@ -70,6 +70,8 @@ namespace IfcToolbox.Core.Editors
         public static void AnonymeProduct(IModel model, IEnumerable<AnonymeRule> rules, 
             bool inName = true, bool inObjectType = true, bool inTypeProps = true, bool inProductProps = true)
         {
+            if (rules == null)
+                return;
             foreach (var rule in rules)
             {
                 // An empty keyword would match everything, and string.Replace rejects it outright.
@@ -124,6 +126,9 @@ namespace IfcToolbox.Core.Editors
                     break;
                 case "IfcText":
                     prop.NominalValue = new IfcText(prop.NominalValue.ToString().Replace(keyWord, replacement));
+                    break;
+                case "IfcIdentifier":
+                    prop.NominalValue = new IfcIdentifier(prop.NominalValue.ToString().Replace(keyWord, replacement));
                     break;
             }
         }

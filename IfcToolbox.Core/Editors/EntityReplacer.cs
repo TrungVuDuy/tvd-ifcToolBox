@@ -16,8 +16,8 @@ namespace IfcToolbox.Core.Editors
         private readonly ConcurrentDictionary<Type, List<ReferingType>> ReferingTypesListsCache =
             new ConcurrentDictionary<Type, List<ReferingType>>();
 
-        private readonly ConcurrentDictionary<Type, ReferingType> ReferingTypesCache =
-            new ConcurrentDictionary<Type, ReferingType>();
+        private readonly ConcurrentDictionary<(Type Refering, Type Target), ReferingType?> ReferingTypesCache =
+            new ConcurrentDictionary<(Type Refering, Type Target), ReferingType?>();
 
         private struct ReferingType
         {
@@ -57,7 +57,8 @@ namespace IfcToolbox.Core.Editors
             // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var type in types)
             {
-                if (!ReferingTypesCache.TryGetValue(type.Type, out ReferingType rt))
+                var cacheKey = (type.Type, entityType);
+                if (!ReferingTypesCache.TryGetValue(cacheKey, out ReferingType? cached))
                 {
                     var singleReferences = type.Properties.Values.Where(p =>
                         p.EntityAttribute != null && p.EntityAttribute.Order > 0 &&
@@ -72,12 +73,16 @@ namespace IfcToolbox.Core.Editors
                         p.PropertyInfo.PropertyType.GetItemTypeFromGenericType().IsGenericType &&
                         p.PropertyInfo.PropertyType.GetItemTypeFromGenericType().GenericTypeArgumentIsAssignableFrom(entityType)).ToList();
                     if (!singleReferences.Any() && !listReferences.Any() && !nestedListReferences.Any())
+                    {
+                        ReferingTypesCache.TryAdd(cacheKey, null);
                         continue;
+                    }
 
-                    rt = new ReferingType { Type = type, SingleReferences = singleReferences, ListReferences = listReferences, NestedListReferences = nestedListReferences };
-                    ReferingTypesCache.TryAdd(type.Type, rt);
+                    cached = new ReferingType { Type = type, SingleReferences = singleReferences, ListReferences = listReferences, NestedListReferences = nestedListReferences };
+                    ReferingTypesCache.TryAdd(cacheKey, cached);
                 }
-                referingTypes.Add(rt);
+                if (cached.HasValue)
+                    referingTypes.Add(cached.Value);
             }
             return referingTypes;
         }
@@ -105,7 +110,7 @@ namespace IfcToolbox.Core.Editors
                 foreach (var pInfo in referingType.SingleReferences.Select(p => p.PropertyInfo))
                 {
                     var pVal = pInfo.GetValue(toCheck);
-                    if (pVal == null && entityMap == null)
+                    if (pVal == null || entityMap == null)
                         continue;
 
                     //it is enough to compare references

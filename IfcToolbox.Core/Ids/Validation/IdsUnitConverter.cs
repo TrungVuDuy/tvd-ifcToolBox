@@ -24,8 +24,8 @@ namespace IfcToolbox.Core.Ids.Validation
     /// </summary>
     public class IdsUnitConverter
     {
-        private readonly Dictionary<string, double> _factorsByUnitType =
-            new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, (double Factor, double Offset)> _conversionsByUnitType =
+            new Dictionary<string, (double Factor, double Offset)>(StringComparer.OrdinalIgnoreCase);
 
         private static readonly Dictionary<string, string> MeasureToUnitType =
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -67,9 +67,9 @@ namespace IfcToolbox.Core.Ids.Validation
                 var unitType = UnitTypeOf(unit);
                 if (unitType == null)
                     continue;
-                var factor = FactorOf(unit);
-                if (factor.HasValue)
-                    _factorsByUnitType[unitType] = factor.Value;
+                var conversion = ConversionOf(unit);
+                if (conversion.HasValue)
+                    _conversionsByUnitType[unitType] = conversion.Value;
             }
         }
 
@@ -80,14 +80,16 @@ namespace IfcToolbox.Core.Ids.Validation
         {
             if (explicitUnit != null)
             {
-                var explicitFactor = FactorOf(explicitUnit);
-                if (explicitFactor.HasValue)
-                    return value * explicitFactor.Value;
+                var explicitConversion = ConversionOf(explicitUnit);
+                if (explicitConversion.HasValue)
+                    return value * explicitConversion.Value.Factor + explicitConversion.Value.Offset;
             }
 
             if (measureName == null || !MeasureToUnitType.TryGetValue(measureName, out var unitType))
                 return value;
-            return _factorsByUnitType.TryGetValue(unitType, out var factor) ? value * factor : value;
+            return _conversionsByUnitType.TryGetValue(unitType, out var conv)
+                ? value * conv.Factor + conv.Offset
+                : value;
         }
 
         /// <summary>True when the measure is one this converter knows how to normalise.</summary>
@@ -105,8 +107,8 @@ namespace IfcToolbox.Core.Ids.Validation
             }
         }
 
-        /// <summary>Multiplier that takes a value in this unit to the SI base unit.</summary>
-        private static double? FactorOf(IIfcUnit unit, int depth = 0)
+        /// <summary>Multiplier and additive offset that take a value in this unit to the SI base unit.</summary>
+        private static (double Factor, double Offset)? ConversionOf(IIfcUnit unit, int depth = 0)
         {
             if (depth > 4)
                 return null;
@@ -114,12 +116,29 @@ namespace IfcToolbox.Core.Ids.Validation
             switch (unit)
             {
                 case IIfcSIUnit si:
-                    if (si.Prefix == null)
-                        return 1d;
-                    if (!PrefixFactors.TryGetValue(si.Prefix.ToString(), out var prefix))
-                        return 1d;
-                    // A prefix on a square or cubic unit applies to each dimension.
-                    return Math.Pow(prefix, DimensionOf(si.Name.ToString()));
+                    var unitName = si.Name.ToString();
+                    // The SI base unit of mass (and IDS standard unit for IFCMASSMEASURE) is the
+                    // kilogram (kg), whereas IFC expresses mass through IfcSIUnitName.GRAM:
+                    // 1 GRAM = 1e-3 kg, and KILO + GRAM = 1e3 * 1e-3 = 1 kg.
+                    double baseFactor = string.Equals(unitName, "GRAM", StringComparison.OrdinalIgnoreCase) ? 1e-3 : 1d;
+                    double prefixFactor = 1d;
+                    if (si.Prefix != null && PrefixFactors.TryGetValue(si.Prefix.ToString(), out var prefix))
+                        prefixFactor = Math.Pow(prefix, DimensionOf(unitName));
+                    double offset = string.Equals(unitName, "DEGREE_CELSIUS", StringComparison.OrdinalIgnoreCase) ? 273.15 : 0d;
+                    return (baseFactor * prefixFactor, offset);
+
+                case IIfcConversionBasedUnitWithOffset withOffset:
+                    var offsetBase = ConversionOf(withOffset.ConversionFactor?.UnitComponent, depth + 1) ?? (1d, 0d);
+                    if (withOffset.ConversionFactor?.ValueComponent == null)
+                        return null;
+                    if (!double.TryParse(IdsFacetMatcher.ToText(withOffset.ConversionFactor.ValueComponent),
+                            System.Globalization.NumberStyles.Float,
+                            System.Globalization.CultureInfo.InvariantCulture, out var scaleComp))
+                        return null;
+                    // IFC definition: (value + ConversionOffset) * ValueComponent, then into SI base.
+                    double totalFactor = scaleComp * offsetBase.Factor;
+                    double totalOffset = (double)withOffset.ConversionOffset * totalFactor + offsetBase.Offset;
+                    return (totalFactor, totalOffset);
 
                 case IIfcConversionBasedUnit conversion:
                     var measureWithUnit = conversion.ConversionFactor;
@@ -129,8 +148,8 @@ namespace IfcToolbox.Core.Ids.Validation
                             System.Globalization.NumberStyles.Float,
                             System.Globalization.CultureInfo.InvariantCulture, out var component))
                         return null;
-                    var baseFactor = FactorOf(measureWithUnit.UnitComponent, depth + 1) ?? 1d;
-                    return component * baseFactor;
+                    var baseConv = ConversionOf(measureWithUnit.UnitComponent, depth + 1) ?? (1d, 0d);
+                    return (component * baseConv.Factor, baseConv.Offset);
 
                 default:
                     return null;

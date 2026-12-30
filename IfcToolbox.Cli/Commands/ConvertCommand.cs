@@ -46,8 +46,18 @@ namespace IfcToolbox.Cli.Commands
                     throw new CliUsageException($"Unknown format '{formatName}'. Use one of: " +
                         string.Join(", ", Enum.GetNames(typeof(ConvertTargetFormat)).Select(n => n.ToLowerInvariant())) + ".");
 
-                var target = result.GetValue(output)?.FullName
-                             ?? Path.ChangeExtension(modelFile.FullName, ConvertFormatInfo.GetExtension(targetFormat));
+                var explicitOutput = result.GetValue(output)?.FullName;
+                if (explicitOutput != null &&
+                    string.Equals(Path.GetFullPath(explicitOutput), Path.GetFullPath(modelFile.FullName), StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new CliUsageException("Output file must be different from the input model file.");
+                }
+
+                var defaultTarget = Path.ChangeExtension(modelFile.FullName, ConvertFormatInfo.GetExtension(targetFormat));
+                if (string.Equals(Path.GetFullPath(defaultTarget), Path.GetFullPath(modelFile.FullName), StringComparison.OrdinalIgnoreCase))
+                    defaultTarget = IfcToolbox.Core.Utilities.ConsoleFile.AddSuffixToName(modelFile.FullName, "_Converted");
+
+                var target = explicitOutput ?? defaultTarget;
                 Directory.CreateDirectory(Path.GetDirectoryName(target));
 
                 var options = new ConvertOptionsWrap

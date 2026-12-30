@@ -1,6 +1,7 @@
 using Serilog;
 using System.Diagnostics;
 using System.IO;
+using System.Threading.Tasks;
 
 namespace IfcToolbox.Core.Utilities
 {
@@ -42,11 +43,14 @@ namespace IfcToolbox.Core.Utilities
                 proc.StartInfo = info;
                 proc.Start();
 
-                // Read both streams before waiting: a child that fills one of the pipes while
-                // we block on WaitForExit would deadlock.
-                string standardOutput = proc.StandardOutput.ReadToEnd();
-                string standardError = proc.StandardError.ReadToEnd();
+                // Drain stdout and stderr concurrently: reading stdout synchronously to EOF first
+                // deadlocks whenever the child writes >4 KB of warnings to stderr.
+                Task<string> stdOutTask = proc.StandardOutput.ReadToEndAsync();
+                Task<string> stdErrTask = proc.StandardError.ReadToEndAsync();
                 proc.WaitForExit();
+                Task.WaitAll(stdOutTask, stdErrTask);
+                string standardOutput = stdOutTask.Result;
+                string standardError = stdErrTask.Result;
 
                 var result = new ProcessRunResult
                 {

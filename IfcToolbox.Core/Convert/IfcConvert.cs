@@ -173,14 +173,23 @@ namespace IfcToolbox.Core.Convert
         {
             try
             {
-                foreach (var line in File.ReadLines(path).Take(50))
+                var header = new System.Text.StringBuilder();
+                foreach (var line in File.ReadLines(path).Take(200))
                 {
-                    int index = line.IndexOf("FILE_SCHEMA", StringComparison.OrdinalIgnoreCase);
-                    if (index < 0)
-                        continue;
-                    var match = System.Text.RegularExpressions.Regex.Match(line.Substring(index), @"'([^']+)'");
-                    return match.Success ? match.Groups[1].Value : null;
+                    header.AppendLine(line);
+                    if (line.IndexOf("ENDSEC;", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        line.IndexOf("DATA;", StringComparison.OrdinalIgnoreCase) >= 0)
+                        break;
                 }
+                var text = header.ToString();
+                int index = text.IndexOf("FILE_SCHEMA", StringComparison.OrdinalIgnoreCase);
+                if (index < 0)
+                    return null;
+                var match = System.Text.RegularExpressions.Regex.Match(text.Substring(index), @"FILE_SCHEMA\s*\(\s*\(\s*'([^']+)'", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (match.Success)
+                    return match.Groups[1].Value;
+                var fallback = System.Text.RegularExpressions.Regex.Match(text.Substring(index), @"'([^']+)'");
+                return fallback.Success ? fallback.Groups[1].Value : null;
             }
             catch (IOException)
             {

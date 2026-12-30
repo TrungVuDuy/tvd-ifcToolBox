@@ -52,18 +52,37 @@ namespace IfcToolbox.App.Views
         /// Different schemas show straight away from the file headers. Different units need the
         /// models opened, so those are reported when combining.
         /// </summary>
+        private static string NormalizeSchemaFamily(string rawSchema)
+        {
+            if (string.IsNullOrWhiteSpace(rawSchema))
+                return null;
+            var s = rawSchema.Trim().ToUpperInvariant();
+            if (s.StartsWith("IFC2X3", StringComparison.Ordinal))
+                return "IFC2X3";
+            if (s.StartsWith("IFC4X3", StringComparison.Ordinal))
+                return "IFC4X3";
+            if (s == "IFC4" || s.StartsWith("IFC4_", StringComparison.Ordinal))
+                return "IFC4";
+            return s;
+        }
+
         private void UpdateState()
         {
             if (RunBar.IsBusy)
                 return;
             var schemas = ModelZone.Files
-                .Select(f => (f.Name, Schema: IfcConvert.ReadFileSchema(f.Path) ?? Loc.Get("Combiner_UnknownSchema")))
+                .Select(f =>
+                {
+                    var raw = IfcConvert.ReadFileSchema(f.Path);
+                    return (f.Name, Raw: raw ?? Loc.Get("Combiner_UnknownSchema"), Family: NormalizeSchemaFamily(raw));
+                })
                 .ToList();
-            var distinct = schemas.Select(s => s.Schema).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            // Only warn when two files have known, incompatible schema families (unknown multi-line/unusual headers are verified by Xbim on run).
+            var distinct = schemas.Where(s => s.Family != null).Select(s => s.Family).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             SchemaWarning.IsOpen = distinct.Count > 1;
             if (SchemaWarning.IsOpen)
                 SchemaWarning.Message = Loc.Format("Combiner_SchemasDiffer",
-                    string.Join(", ", schemas.Select(s => Loc.Format("Combiner_FileSchema", s.Name, s.Schema))));
+                    string.Join(", ", schemas.Select(s => Loc.Format("Combiner_FileSchema", s.Name, s.Raw))));
 
             int count = ModelZone.Files.Count;
             RunBar.CanRun = count >= 2 && !SchemaWarning.IsOpen;

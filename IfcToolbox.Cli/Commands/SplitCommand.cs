@@ -149,18 +149,29 @@ namespace IfcToolbox.Cli.Commands
             var labels = new List<string>();
             foreach (var item in requested)
             {
-                var text = item.Trim().TrimStart('#');
-                if (int.TryParse(text, out var label))
+                var trimmed = item.Trim();
+                if (trimmed.StartsWith("#", StringComparison.Ordinal) &&
+                    int.TryParse(trimmed.TrimStart('#'), out var explicitLabel))
                 {
-                    labels.Add(label.ToString());
+                    labels.Add(explicitLabel.ToString());
                     continue;
                 }
 
+                // Prefer an exact Name match first so storeys named "1" or "00" are not mistaken for entity #1.
                 var matches = pool.Where(c => string.Equals(c.Name, item, StringComparison.Ordinal)).ToList();
-                if (matches.Count == 0)
-                    throw new CliUsageException($"No {strategy.ToString().Replace("By", "").ToLowerInvariant()} named '{item}'. Use --list to see the choices.");
-                // Names are not unique in IFC; take every match rather than guessing.
-                labels.AddRange(matches.Select(m => m.Label.ToString()));
+                if (matches.Count > 0)
+                {
+                    labels.AddRange(matches.Select(m => m.Label.ToString()));
+                    continue;
+                }
+
+                if (int.TryParse(trimmed, out var bareLabel))
+                {
+                    labels.Add(bareLabel.ToString());
+                    continue;
+                }
+
+                throw new CliUsageException($"No {strategy.ToString().Replace("By", "").ToLowerInvariant()} named '{item}'. Use --list to see the choices.");
             }
             return labels.Distinct().ToList();
         }

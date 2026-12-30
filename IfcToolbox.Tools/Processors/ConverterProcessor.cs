@@ -41,10 +41,13 @@ namespace IfcToolbox.Tools.Processors
                     IfcConvert.EnsureExecutable();
 
                 string targetFilePath = Path.ChangeExtension(filePath, ConvertFormatInfo.GetExtension(config.TargetFormat));
+                if (string.Equals(Path.GetFullPath(targetFilePath), Path.GetFullPath(filePath), System.StringComparison.OrdinalIgnoreCase))
+                    targetFilePath = ConsoleFile.AddSuffixToName(filePath, "_Converted");
+
                 // "model.log.txt", as the command line tool writes. This used to be "model.txt",
                 // which the clean up below then deleted: a user's own notes next to the model
                 // were lost on every conversion.
-                string logFilePath = Path.ChangeExtension(filePath, ".log.txt");
+                string logFilePath = Path.ChangeExtension(targetFilePath, ".log.txt");
                 // A previous run's log would otherwise be appended to.
                 if (File.Exists(logFilePath))
                     File.Delete(logFilePath);
