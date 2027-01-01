@@ -24,20 +24,20 @@ namespace IfcToolbox.Core.Editors
 
             if (alignWorldCoordinates)
             {
-                var projectContext = GetPresentationContext(ifcProject);
-                if (projectContext != null)
+                foreach (var projectContext in GetPresentationContexts(ifcProject))
                     AlignPlacement(projectContext.WorldCoordinateSystem, worldPlacement, model, logDetail);
             }
-            if (alignProjectCoordinates)
+            if (alignProjectCoordinates && projectPlacements != null)
             {
-                var targetLabels = projectPlacements.Select(p => p.RefEntityLable).ToList();
+                var placementList = projectPlacements.Where(p => p != null).ToList();
+                var targetLabels = new HashSet<int>(placementList.Select(p => p.RefEntityLable));
                 foreach (var ifcSite in model.Instances.OfType<IIfcSite>())
                 {
                     if (!targetLabels.Contains(ifcSite.EntityLabel))
                         continue;
                     if (!(ifcSite.ObjectPlacement is IIfcLocalPlacement localPlacement))
                         continue;
-                    var projectPlacement = projectPlacements.FirstOrDefault(p => p.RefEntityLable == ifcSite.EntityLabel);
+                    var projectPlacement = placementList.FirstOrDefault(p => p.RefEntityLable == ifcSite.EntityLabel);
                     AlignPlacement(localPlacement.RelativePlacement, projectPlacement, model, logDetail);
                 }
             }
@@ -81,14 +81,19 @@ namespace IfcToolbox.Core.Editors
             }
         }
 
-        private static IIfcGeometricRepresentationContext GetPresentationContext(IIfcProject project)
+        private static IList<IIfcGeometricRepresentationContext> GetPresentationContexts(IIfcProject project)
         {
-            //includes also inherited SubContexts (not necessary for this application)
-            var allCtx = project.RepresentationContexts.OfType<IIfcGeometricRepresentationContext>();
-            //avoid subs (unneccessary overhead)
-            var noSubCtx = allCtx.Where(ctx => !(ctx is IIfcGeometricRepresentationSubContext)).ToList();
-            //get only the context for model
-            return noSubCtx.Where(a => a.ContextType == "Model").SingleOrDefault();
+            var noSubCtx = project.RepresentationContexts
+                .OfType<IIfcGeometricRepresentationContext>()
+                .Where(ctx => !(ctx is IIfcGeometricRepresentationSubContext))
+                .ToList();
+            var modelCtx = noSubCtx
+                .Where(a => string.Equals(a.ContextType, "Model", System.StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (modelCtx.Count > 0)
+                return modelCtx;
+            var fallback = noSubCtx.OrderByDescending(c => c.CoordinateSpaceDimension == 3).FirstOrDefault();
+            return fallback == null ? new List<IIfcGeometricRepresentationContext>() : new List<IIfcGeometricRepresentationContext> { fallback };
         }
     }
 }

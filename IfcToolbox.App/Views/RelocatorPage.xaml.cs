@@ -240,16 +240,17 @@ namespace IfcToolbox.App.Views
         private void FillInputs(RelocateAnalysis a)
         {
             var world = a.World?.LocationXYZ;
-            WorldX.Value = world?[0] ?? 0;
-            WorldY.Value = world?[1] ?? 0;
-            WorldZ.Value = world?[2] ?? 0;
+            WorldX.Value = world != null && world.Count > 0 ? world[0] : 0;
+            WorldY.Value = world != null && world.Count > 1 ? world[1] : 0;
+            WorldZ.Value = world != null && world.Count > 2 ? world[2] : 0;
             WorldRotation.Value = Angle(a.World?.RotationX);
             WorldCheck.IsEnabled = a.World != null;
 
             var site = a.Sites.FirstOrDefault().Placement;
-            ProjectX.Value = site?.LocationXYZ[0] ?? 0;
-            ProjectY.Value = site?.LocationXYZ[1] ?? 0;
-            ProjectZ.Value = site?.LocationXYZ[2] ?? 0;
+            var siteLoc = site?.LocationXYZ;
+            ProjectX.Value = siteLoc != null && siteLoc.Count > 0 ? siteLoc[0] : 0;
+            ProjectY.Value = siteLoc != null && siteLoc.Count > 1 ? siteLoc[1] : 0;
+            ProjectZ.Value = siteLoc != null && siteLoc.Count > 2 ? siteLoc[2] : 0;
             ProjectRotation.Value = Angle(site?.RotationX);
             ProjectCheck.IsEnabled = site != null;
             if (site == null)
@@ -461,6 +462,7 @@ namespace IfcToolbox.App.Views
                         Scale = ScaleBox.Value,
                         FactorX = factor,
                         FactorY = factor,
+                        FactorZ = factor.HasValue ? (_model.MapConversion?.Parameters.FactorZ ?? 1d) : null,
                     },
                 };
                 config.Suffix = "Georeferenced";

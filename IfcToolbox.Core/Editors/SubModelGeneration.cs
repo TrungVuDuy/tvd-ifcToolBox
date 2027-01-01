@@ -22,9 +22,10 @@ namespace IfcToolbox.Core.Editors
         public static List<string> SplitByObjectType(IfcStore model, bool keepLable, string sourceFilePath, IEnumerable<string> objectTypes, string suffix = "ByObjectType")
         {
             var generatedFilePath = ConsoleFile.AddSuffixToName(sourceFilePath, "_" + suffix);
+            var selectedTypes = new HashSet<string>(objectTypes ?? Enumerable.Empty<string>(), System.StringComparer.Ordinal);
             var requiredProducts = model.Instances.OfType<IIfcProduct>()
                 .Where(x => !(x is IIfcSpatialStructureElement))
-                .Where(x => objectTypes.Contains(x.ObjectType.Value.Value));
+                .Where(x => x.ObjectType.HasValue && x.ObjectType.Value.Value != null && selectedTypes.Contains(x.ObjectType.Value.ToString()));
             InsertCopy.CopyProducts(model, generatedFilePath, requiredProducts, keepLable);
             return new List<string> { generatedFilePath };
         }
@@ -54,16 +55,19 @@ namespace IfcToolbox.Core.Editors
         public static List<string> SplitByBuildingStorey(IfcStore model, bool keepLable, string sourceFilePath, IEnumerable<string> entitiyLables, string placeholder = "Level", string parentPlaceholder = "Building")
         {
             var newPaths = new List<string>();
+            var selectedLabels = new HashSet<string>(entitiyLables ?? Enumerable.Empty<string>(), System.StringComparer.Ordinal);
+            var handledStoreys = new HashSet<int>();
             var buildings = model.Instances.OfType<IIfcBuilding>().ToList();
-            for (int j = 0; j < buildings.Count(); j++)
+            for (int j = 0; j < buildings.Count; j++)
             {
-                var buildingStoreys = buildings[j].BuildingStoreys
-                    .Where(x => entitiyLables.Contains(x.EntityLabel.ToString()))
+                var buildingStoreys = StoreysUnderBuilding(buildings[j])
+                    .Where(x => selectedLabels.Contains(x.EntityLabel.ToString()))
                     .ToList();
-                for (int i = 0; i < buildingStoreys.Count(); i++)
+                for (int i = 0; i < buildingStoreys.Count; i++)
                 {
-                    string suffix = ConsoleFile.CreateIndexedSuffix(buildingStoreys[i].Name, buildingStoreys.Count() > 1, i, placeholder,
-                        true, buildings[j].Name, buildings.Count() > 1, j, parentPlaceholder);
+                    handledStoreys.Add(buildingStoreys[i].EntityLabel);
+                    string suffix = ConsoleFile.CreateIndexedSuffix(buildingStoreys[i].Name, buildingStoreys.Count > 1, i, placeholder,
+                        true, buildings[j].Name, buildings.Count > 1, j, parentPlaceholder);
                     var generatedFilePath = ConsoleFile.AddSuffixToName(sourceFilePath, suffix);
                     var requiredProducts = ProductAnalyse.PrepareRequiredProducts(model, buildingStoreys[i]);
                     if (requiredProducts.Count == 0)
@@ -72,7 +76,34 @@ namespace IfcToolbox.Core.Editors
                     newPaths.Add(generatedFilePath);
                 }
             }
+
+            // Storeys without an IfcBuilding ancestor (e.g. directly under IfcProject/IfcSite/IfcFacility).
+            var standaloneStoreys = model.Instances.OfType<IIfcBuildingStorey>()
+                .Where(s => !handledStoreys.Contains(s.EntityLabel) && selectedLabels.Contains(s.EntityLabel.ToString()))
+                .Cast<IIfcRoot>()
+                .ToList();
+            if (standaloneStoreys.Count > 0)
+                newPaths.AddRange(SplitByIfcRoot(model, keepLable, sourceFilePath, standaloneStoreys, placeholder));
+
             return newPaths;
+        }
+
+        private static IEnumerable<IIfcBuildingStorey> StoreysUnderBuilding(IIfcObjectDefinition parent, HashSet<int> visited = null)
+        {
+            visited ??= new HashSet<int>();
+            if (parent == null || !visited.Add(parent.EntityLabel))
+                yield break;
+
+            foreach (var child in parent.IsDecomposedBy.SelectMany(r => r.RelatedObjects))
+            {
+                if (child is IIfcBuildingStorey storey)
+                {
+                    yield return storey;
+                    // Mezzanines or split levels decomposed inside another storey.
+                    foreach (var nested in StoreysUnderBuilding(storey, visited))
+                        yield return nested;
+                }
+            }
         }
         /// <summary>
         /// Only generate file when have IfcBuilding entity.

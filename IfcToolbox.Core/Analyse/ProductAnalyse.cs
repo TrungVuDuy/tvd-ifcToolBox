@@ -31,42 +31,70 @@ namespace IfcToolbox.Core.Analyse
         public static HashSet<IIfcProduct> PrepareRequiredProducts(IModel model, IEnumerable<int> entityLables)
         {
             var requiredProducts = new HashSet<IIfcProduct>();
-            var products = model.Instances.OfType<IIfcProduct>().Where(x => entityLables.Contains(x.EntityLabel));
-            if (!products.Any())
+            if (entityLables == null)
                 return requiredProducts;
+            var labelSet = new HashSet<int>(entityLables);
+            var products = model.Instances.OfType<IIfcProduct>().Where(x => labelSet.Contains(x.EntityLabel)).ToList();
+            if (products.Count == 0)
+                return requiredProducts;
+
+            var visited = new HashSet<int>();
             foreach (var entity in products)
             {
-                if (entity is IIfcSpatialStructureElement)
-                    foreach (var product in GetIfcProductInHierarchy(entity))
-                        requiredProducts.Add(product);
+                if (entity is IIfcSpatialElement)
+                {
+                    GetIfcProductInHierarchy(entity, requiredProducts, visited);
+                }
                 else
-                    requiredProducts.Add(entity);
+                {
+                    CollectProductAndParts(entity, requiredProducts, visited);
+                }
             }
             return requiredProducts;
         }
 
         #region Private methodes
-        private static HashSet<IIfcProduct> GetIfcProductInHierarchy(IIfcObjectDefinition o, HashSet<IIfcProduct> relatedEntities = null)
+        private static HashSet<IIfcProduct> GetIfcProductInHierarchy(IIfcObjectDefinition o, HashSet<IIfcProduct> relatedEntities = null, HashSet<int> visited = null)
         {
-            if (relatedEntities == null)
-                relatedEntities = new HashSet<IIfcProduct>();
-            if (o == null)
+            relatedEntities ??= new HashSet<IIfcProduct>();
+            visited ??= new HashSet<int>();
+            if (o == null || !visited.Add(o.EntityLabel))
                 return relatedEntities;
 
-            //only spatial elements can contain building elements
-            if (o is IIfcSpatialStructureElement spatialElement && spatialElement != null)
+            if (o is IIfcSpatialElement spatialElement)
             {
-                //using IfcRelContainedInSpatialElement to get contained elements
+                // Contained elements plus any decomposed sub-parts (e.g. Tekla IfcElementAssembly -> IfcBeam/IfcPlate/bolts/rebars).
                 var containedElements = spatialElement.ContainsElements.SelectMany(rel => rel.RelatedElements);
                 foreach (var element in containedElements)
-                    relatedEntities.Add(element);
+                    CollectProductAndParts(element, relatedEntities, visited);
             }
 
-            //using IfcRelAggregares to get spatial decomposition of spatial structure elements
+            // Spatial decomposition (sub-sites, storeys, facility parts) AND physical elements aggregated directly
+            // under a spatial container (common in IFC 4.3 bridge/road parts and roof/building assemblies).
             foreach (var item in o.IsDecomposedBy.SelectMany(r => r.RelatedObjects))
-                GetIfcProductInHierarchy(item, relatedEntities);
+            {
+                if (item is IIfcSpatialElement)
+                    GetIfcProductInHierarchy(item, relatedEntities, visited);
+                else if (item is IIfcProduct nonSpatialProduct)
+                    CollectProductAndParts(nonSpatialProduct, relatedEntities, visited);
+            }
 
             return relatedEntities;
+        }
+
+        private static void CollectProductAndParts(IIfcProduct product, HashSet<IIfcProduct> relatedEntities, HashSet<int> visited)
+        {
+            if (product == null)
+                return;
+            relatedEntities.Add(product);
+            if (!visited.Add(product.EntityLabel))
+                return;
+
+            foreach (var child in product.IsDecomposedBy.SelectMany(r => r.RelatedObjects))
+            {
+                if (child is IIfcProduct childProduct && !(childProduct is IIfcSpatialElement))
+                    CollectProductAndParts(childProduct, relatedEntities, visited);
+            }
         }
 
         private static HashSet<IIfcObjectDefinition> GetDecomposesObject(IIfcObjectDefinition o, HashSet<IIfcObjectDefinition> relatedEntities = null)

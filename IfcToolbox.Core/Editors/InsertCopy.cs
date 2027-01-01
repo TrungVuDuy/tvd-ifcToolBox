@@ -83,10 +83,47 @@ namespace IfcToolbox.Core.Editors
 
         private static void UpdateHeader(IfcStore source, IfcStore target)
         {
-            target.Header.FileDescription = source.Header.FileDescription;
-            target.Header.FileName = source.Header.FileName;
-            target.Header.FileSchema = source.Header.FileSchema;
-            target.Header.FileName.OriginatingSystem = source.Header.FileName.OriginatingSystem;
+            if (source?.Header == null || target?.Header == null)
+                return;
+
+            if (source.Header.FileDescription != null && target.Header.FileDescription != null)
+            {
+                target.Header.FileDescription.ImplementationLevel = source.Header.FileDescription.ImplementationLevel;
+                target.Header.FileDescription.Description.Clear();
+                foreach (var desc in source.Header.FileDescription.Description)
+                    target.Header.FileDescription.Description.Add(desc);
+            }
+
+            if (source.Header.FileSchema != null && target.Header.FileSchema != null)
+            {
+                target.Header.FileSchema.Schemas.Clear();
+                foreach (var schema in source.Header.FileSchema.Schemas)
+                    target.Header.FileSchema.Schemas.Add(schema);
+            }
+
+            if (source.Header.FileName != null && target.Header.FileName != null)
+            {
+                target.Header.FileName.Name = source.Header.FileName.Name;
+                target.Header.FileName.TimeStamp = source.Header.FileName.TimeStamp;
+                target.Header.FileName.PreprocessorVersion = source.Header.FileName.PreprocessorVersion;
+                target.Header.FileName.OriginatingSystem = source.Header.FileName.OriginatingSystem;
+                target.Header.FileName.AuthorizationName = source.Header.FileName.AuthorizationName;
+
+                target.Header.FileName.AuthorName.Clear();
+                if (source.Header.FileName.AuthorName != null)
+                    foreach (var author in source.Header.FileName.AuthorName)
+                        target.Header.FileName.AuthorName.Add(author);
+
+                target.Header.FileName.Organization.Clear();
+                if (source.Header.FileName.Organization != null)
+                    foreach (var org in source.Header.FileName.Organization)
+                        target.Header.FileName.Organization.Add(org);
+
+                target.Header.FileName.AuthorizationMailingAddress.Clear();
+                if (source.Header.FileName.AuthorizationMailingAddress != null)
+                    foreach (var addr in source.Header.FileName.AuthorizationMailingAddress)
+                        target.Header.FileName.AuthorizationMailingAddress.Add(addr);
+            }
         }
     }
 }

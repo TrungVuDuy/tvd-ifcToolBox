@@ -77,7 +77,8 @@ namespace IfcToolbox.Core.Hierarchy
         public static HierarchyNode GetTypedHierarchy(IModel model, bool includeIfcSpace = false)
         {
             var project = model.Instances.FirstOrDefault<IIfcProject>();
-            var projectNode = new HierarchyNode(project.ExpressType.Name, project.ExpressType.Name, null, true);
+            var rootName = project?.ExpressType.Name ?? "IfcProject";
+            var projectNode = new HierarchyNode(rootName, rootName, null, true);
             var products = model.Instances.OfType<IIfcProduct>().Where(x => !(x is IIfcSpatialStructureElement));
             var groups = products.GroupBy(x => x.ExpressType.Name);
             foreach (var group in groups)
@@ -86,7 +87,7 @@ namespace IfcToolbox.Core.Hierarchy
                     continue;
                 var node = new HierarchyNode(group.Key, group.Key, GetEntityCountText(group), true, true);
                 var subGroups = group.ToList()
-                    .Where(x => x.ObjectType != null)
+                    .Where(x => x.ObjectType.HasValue && x.ObjectType.Value.Value != null)
                     .GroupBy(x => x.ObjectType.Value);
                 if (!subGroups.Any())
                     continue;
@@ -101,14 +102,15 @@ namespace IfcToolbox.Core.Hierarchy
             }
             if (includeIfcSpace)
             {
-                var ifcSpaces = model.Instances.OfType<IIfcSpace>();
+                var ifcSpaces = model.Instances.OfType<IIfcSpace>().ToList();
                 if (ifcSpaces.Any())
                 {
                     var firstSpace = ifcSpaces.First();
                     var node = new HierarchyNode(firstSpace.ExpressType.Name, firstSpace.ExpressType.Name, GetEntityCountText(ifcSpaces), true, true);
                     foreach (var ifcSpace in ifcSpaces)
                     {
-                        var subNode = new HierarchyNode(ifcSpace.LongName, ifcSpace.LongName);
+                        var spaceLabel = !string.IsNullOrEmpty(ifcSpace.LongName) ? (string)ifcSpace.LongName : GetProductName(ifcSpace);
+                        var subNode = new HierarchyNode(spaceLabel, spaceLabel);
                         subNode.AddParentId(node.Id);
                         node.Children.Add(subNode);
                     }
@@ -124,25 +126,36 @@ namespace IfcToolbox.Core.Hierarchy
         /// </summary>
         public static HierarchyNode GetSpatialHierarchy(IModel model, string terminalEntityLabel = null)
         {
-            return GetSpatialHierarchy(model.Instances.FirstOrDefault<IIfcProject>(), terminalEntityLabel);
+            return GetSpatialHierarchy(model.Instances.FirstOrDefault<IIfcProject>(), terminalEntityLabel, new HashSet<int>());
         }
-        private static HierarchyNode GetSpatialHierarchy(IIfcObjectDefinition objectDef, string terminalEntityLabel = null)
+        private static HierarchyNode GetSpatialHierarchy(IIfcObjectDefinition objectDef, string terminalEntityLabel, HashSet<int> visited)
         {
-            if (objectDef == null)
+            if (objectDef == null || !visited.Add(objectDef.EntityLabel))
                 return null;
-            var isComposition = terminalEntityLabel != objectDef.ExpressType.ExpressName;
+            bool isTargetType = terminalEntityLabel != null &&
+                string.Equals(terminalEntityLabel, objectDef.ExpressType.ExpressName, System.StringComparison.OrdinalIgnoreCase);
+            var isComposition = !isTargetType;
             var node = new HierarchyNode(GetProductName(objectDef), objectDef.EntityLabel.ToString(), objectDef.GetType().Name, isComposition);
 
-            if (terminalEntityLabel != objectDef.ExpressType.ExpressName)
+            bool includeSpaces = string.Equals(terminalEntityLabel, "IfcSpace", System.StringComparison.OrdinalIgnoreCase);
+            foreach (var item in objectDef.IsDecomposedBy.SelectMany(r => r.RelatedObjects).OfType<IIfcSpatialStructureElement>())
             {
-                foreach (var item in objectDef.IsDecomposedBy.SelectMany(r => r.RelatedObjects))
+                if (!includeSpaces && item is IIfcSpace)
+                    continue;
+
+                // Stop below a target node unless it nests another node of the same target type
+                // (e.g. an IFC 4.3 environment IfcSite containing structure-specific IfcSites,
+                // or a storey containing a mezzanine storey).
+                bool childMatchesTarget = terminalEntityLabel != null &&
+                    string.Equals(terminalEntityLabel, item.ExpressType.ExpressName, System.StringComparison.OrdinalIgnoreCase);
+                if (!isComposition && !childMatchesTarget)
+                    continue;
+
+                var nextLevelNode = GetSpatialHierarchy(item, terminalEntityLabel, visited);
+                if (nextLevelNode != null)
                 {
-                    var nextLevelNode = GetSpatialHierarchy(item, terminalEntityLabel);
-                    if (nextLevelNode != null)
-                    {
-                        nextLevelNode.AddParentId(node.Id);
-                        node.Children.Add(nextLevelNode);
-                    }
+                    nextLevelNode.AddParentId(node.Id);
+                    node.Children.Add(nextLevelNode);
                 }
             }
             return node;
